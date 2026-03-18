@@ -8,7 +8,6 @@ import userRoutes from "./routes/userRoutes.js";
 import publicRoutes from "./routes/publicRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import cookieParser from "cookie-parser";
-import { isAdmin, verifyToken } from "./middleware/authMiddleware.js";
 import session from "express-session";
 import MongoStore from "connect-mongo";
 import passport from "passport";
@@ -22,6 +21,7 @@ dotenv.config();
 const app = express();
 const PORT = parseInt(process.env.PORT, 10) || 5000;
 const NODE_ENV = process.env.NODE_ENV || "development";
+const MONGO_URI = process.env.MONGODB_URI || process.env.MONGO_URI;
 
 // Log current environment
 console.log(`Running in ${NODE_ENV} mode`);
@@ -68,9 +68,9 @@ const sessionConfig = {
   },
 };
 
-if (process.env.MONGODB_URI) {
+if (MONGO_URI) {
   sessionConfig.store = MongoStore.create({
-    mongoUrl: process.env.MONGODB_URI,
+    mongoUrl: MONGO_URI,
     ttl: 60 * 60 * 24 * 7, // 7 days
   });
 }
@@ -84,9 +84,6 @@ app.use(
 );
 app.use(passport.initialize());
 app.use(passport.session());
-
-// Connect to MongoDB
-connectDB();
 
 //auth route
 app.use("/auth", authRoutes);
@@ -115,6 +112,16 @@ app.use("/api", referralRoutes);
 //Public routes
 app.use("/", publicRoutes);
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
+const startServer = async () => {
+  try {
+    await connectDB();
+    app.listen(PORT, () => {
+      console.log(`Server running on http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error("Server startup failed:", error.message);
+    process.exit(1);
+  }
+};
+
+startServer();
