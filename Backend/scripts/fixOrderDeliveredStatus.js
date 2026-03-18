@@ -6,7 +6,7 @@ dotenv.config();
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/karyo1L';
 
 async function fixDeliveredOrders() {
-  await mongoose.connect(MONGO_URI, { useNewUrlParser: true, useUnifiedTopology: true });
+  await mongoose.connect(MONGO_URI);
   const orders = await Order.find({ status: { $ne: 'delivered' } });
   let fixedCount = 0;
   for (const order of orders) {

@@ -10,6 +10,7 @@ import orderRoutes from "./routes/orderRoutes.js";
 import cookieParser from "cookie-parser";
 import { isAdmin, verifyToken } from "./middleware/authMiddleware.js";
 import session from "express-session";
+import MongoStore from "connect-mongo";
 import passport from "passport";
 import "./config/google.js";
 import wishlistRoutes from "./routes/wishlistRoutes.js";
@@ -48,19 +49,38 @@ app.use(
     },
     credentials: true,
   })
-);``
+);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 // Passport session setup
+const sessionConfig = {
+  secret: process.env.SESSION_SECRET || "your_secret",
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    secure: NODE_ENV === "production",
+    sameSite: NODE_ENV === "production" ? "none" : "lax",
+    maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+  },
+};
+
+if (process.env.MONGODB_URI) {
+  sessionConfig.store = MongoStore.create({
+    mongoUrl: process.env.MONGODB_URI,
+    ttl: 60 * 60 * 24 * 7, // 7 days
+  });
+}
+
+if (NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
+
 app.use(
-  session({
-    secret: process.env.SESSION_SECRET || "your_secret",
-    resave: false,
-    saveUninitialized: false,
-  })
+  session(sessionConfig)
 );
 app.use(passport.initialize());
 app.use(passport.session());
